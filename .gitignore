@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Models and Data (Too large for GitHub)
+*.h5
+*.zip
+dataset/
+tomato_dataset/
+chat_history.txt
+
+# OS
+.DS_Store
+Thumbs.db

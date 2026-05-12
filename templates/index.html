@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Lab Fusion | Advanced Multi-Model Portal</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <i data-lucide="zap"></i>
+            <span>LabFusion</span>
+        </div>
+        <nav>
+            <div class="nav-item active" onclick="showSection('sentiment', this)">
+                <i data-lucide="message-square"></i>
+                <span>Sentiment AI</span>
+            </div>
+            <div class="nav-item" onclick="showSection('tomato', this)">
+                <i data-lucide="camera"></i>
+                <span>Tomato Vision</span>
+            </div>
+            <div class="nav-item" onclick="showSection('agentic', this)">
+                <i data-lucide="bot"></i>
+                <span>Agentic Chat</span>
+            </div>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header>
+            <h1 id="section-title">Sentiment Analysis</h1>
+            <p id="section-desc">Classify text sentiments using BART sequence-to-sequence transformer.</p>
+        </header>
+
+        <!-- Sentiment Section -->
+        <section id="sentiment" class="section active">
+            <div class="card">
+                <textarea id="sentiment-input" rows="5" placeholder="Enter text to analyze sentiment..."></textarea>
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <button onclick="analyzeSentiment()">
+                        <span id="btn-text">Analyze Sentiment</span>
+                        <div class="loader" id="sentiment-loader"></div>
+                    </button>
+                </div>
+                <div id="sentiment-result" class="result-box">
+                    <h3>Analysis Result</h3>
+                    <p id="sentiment-text" style="font-size: 1.2rem; font-weight: 700; margin-top: 0.5rem;"></p>
+                    <p id="sentiment-raw" style="font-family: monospace; color: var(--text-dim); margin-top: 1rem;"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tomato Section -->
+        <section id="tomato" class="section">
+            <div class="card">
+                <div class="upload-zone" onclick="document.getElementById('tomato-file').click()">
+                    <i data-lucide="upload-cloud" style="width: 48px; height: 48px; margin-bottom: 1rem;"></i>
+                    <p>Click or drag an image to analyze</p>
+                    <small style="color: var(--text-dim); margin-top: 0.4rem; display:block;">Valid targets: Bud · Anthesis · Post-Anthesis</small>
+                    <input type="file" id="tomato-file" hidden accept="image/*" onchange="previewImage(event)">
+                    <img id="tomato-preview" class="preview-img">
+                </div>
+                <div style="margin-top: 1.5rem;">
+                    <button onclick="classifyTomato()">
+                        <span>Classify Stage</span>
+                        <div class="loader" id="tomato-loader"></div>
+                    </button>
+                </div>
+
+                <!-- Known class result -->
+                <div id="tomato-result" class="result-box" style="display:none;">
+                    <div id="tomato-known-box" style="display:none;">
+                        <h3 style="color: var(--accent-green);">✅ Tomato Flower Stage Detected</h3>
+                        <p id="tomato-class" style="font-size: 1.6rem; font-weight: 800; color: var(--secondary); margin-top: 0.5rem;"></p>
+                        <p id="tomato-confidence" style="margin-top: 0.5rem; color: var(--text-dim);"></p>
+                        <p id="tomato-margin"    style="margin-top: 0.25rem; color: var(--text-dim); font-size: 0.85rem;"></p>
+                    </div>
+
+                    <!-- Unknown result -->
+                    <div id="tomato-unknown-box" style="display:none; background: rgba(231,76,60,0.12); border: 2px solid #e74c3c; border-radius: 12px; padding: 1.5rem;">
+                        <h3 style="color: #e74c3c; font-size: 1.3rem;">⚠️ Unknown / Not a Target</h3>
+                        <p style="color: #e74c3c; font-size: 1rem; margin-top: 0.5rem;">This image does not match any known tomato flower stage.</p>
+                        <p id="tomato-reason" style="margin-top: 0.75rem; color: var(--text-dim); font-size: 0.85rem; font-family: monospace;"></p>
+                        <p id="tomato-conf-unknown" style="margin-top: 0.4rem; color: var(--text-dim); font-size: 0.85rem;"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Agentic Chat Section -->
+        <section id="agentic" class="section">
+            <div class="card chat-container">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message ai">
+                        Hello! I am your Agentic AI assistant powered by Gemini. How can I help you today?
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Ask Gemini anything..." onkeypress="handleChatKey(event)">
+                    <button onclick="sendMessage()" style="padding: 0.75rem 1.5rem;">
+                        <i data-lucide="send"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        function showSection(id, element) {
+            // Update UI
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            element.classList.add('active');
+
+            // Update Header
+            const titles = {
+                'sentiment': ['Sentiment Analysis', 'Classify text sentiments using BART sequence-to-sequence transformer.'],
+                'tomato': ['Tomato Vision', 'Deep learning classification for tomato growth stages (Bud, Anthesis, etc).'],
+                'agentic': ['Agentic Chat', 'Interact with Advanced AI for intelligent assistance.']
+            };
+            document.getElementById('section-title').innerText = titles[id][0];
+            document.getElementById('section-desc').innerText = titles[id][1];
+        }
+
+        // Sentiment Logic
+        async function analyzeSentiment() {
+            const input = document.getElementById('sentiment-input').value;
+            if (!input) return;
+
+            const btnText = document.getElementById('btn-text');
+            const loader = document.getElementById('sentiment-loader');
+            const resultBox = document.getElementById('sentiment-result');
+
+            btnText.style.display = 'none';
+            loader.style.display = 'inline-block';
+            resultBox.classList.remove('show');
+
+            try {
+                const response = await fetch('/api/sentiment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: input })
+                });
+                const data = await response.json();
+
+                document.getElementById('sentiment-text').innerText = data.prediction;
+                let color = 'var(--accent-green)';
+                if (data.prediction.includes('Negative')) color = 'var(--accent-red)';
+                if (data.prediction.includes('Neutral')) color = '#f1c40f'; // Bright Yellow
+                
+                document.getElementById('sentiment-text').style.color = color;
+                document.getElementById('sentiment-raw').innerText = `Model Output: "${data.raw_label}" | Confidence: ${(data.confidence * 100).toFixed(2)}%`;
+                resultBox.classList.add('show');
+            } catch (error) {
+                alert('Error analyzing sentiment');
+            } finally {
+                btnText.style.display = 'inline';
+                loader.style.display = 'none';
+            }
+        }
+
+        // Tomato Logic
+        function previewImage(event) {
+            const preview = document.getElementById('tomato-preview');
+            const file = event.target.files[0];
+            if (file) {
+                preview.src = URL.createObjectURL(file);
+                preview.style.display = 'block';
+            }
+        }
+
+        async function classifyTomato() {
+            const fileInput = document.getElementById('tomato-file');
+            if (!fileInput.files[0]) return;
+
+            const loader    = document.getElementById('tomato-loader');
+            const resultBox = document.getElementById('tomato-result');
+            const knownBox  = document.getElementById('tomato-known-box');
+            const unknownBox= document.getElementById('tomato-unknown-box');
+
+            loader.style.display = 'inline-block';
+            resultBox.style.display = 'none';
+            knownBox.style.display  = 'none';
+            unknownBox.style.display= 'none';
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch('/api/tomato', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                resultBox.style.display = 'block';
+
+                if (data.is_unknown) {
+                    // ── Show red unknown banner ──
+                    unknownBox.style.display = 'block';
+                    knownBox.style.display   = 'none';
+                    document.getElementById('tomato-reason').innerText =
+                        '🔍 Reason: ' + (data.reason || 'Image does not match target classes');
+                    document.getElementById('tomato-conf-unknown').innerText =
+                        `Confidence: ${(data.confidence * 100).toFixed(1)}%  |  ` +
+                        `Margin: ${(data.margin * 100).toFixed(1)}%  |  ` +
+                        `Entropy: ${(data.entropy * 100).toFixed(1)}%`;
+                } else {
+                    // ── Show green known-class result ──
+                    knownBox.style.display   = 'block';
+                    unknownBox.style.display = 'none';
+                    document.getElementById('tomato-class').innerText = data.class;
+                    document.getElementById('tomato-confidence').innerText =
+                        `Confidence: ${(data.confidence * 100).toFixed(2)}%`;
+                    document.getElementById('tomato-margin').innerText =
+                        `Separation margin: ${(data.margin * 100).toFixed(1)}%  |  ` +
+                        `Entropy: ${(data.entropy * 100).toFixed(1)}%`;
+                }
+
+                resultBox.classList.add('show');
+            } catch (error) {
+                alert('Error classifying image');
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        // Chat Logic
+        function handleChatKey(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+            if (!message) return;
+
+            const chatMessages = document.getElementById('chat-messages');
+            
+            // Add user message
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message user';
+            userMsg.innerText = message;
+            chatMessages.appendChild(userMsg);
+            
+            input.value = '';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            // Add AI typing placeholder
+            const aiMsg = document.createElement('div');
+            aiMsg.className = 'message ai';
+            aiMsg.innerText = 'Thinking...';
+            chatMessages.appendChild(aiMsg);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message })
+                });
+                const data = await response.json();
+                
+                if (data.error) {
+                    if (data.error.includes('429')) {
+                        aiMsg.innerText = 'Rate limit reached. Please wait a few seconds and try again. (Details: ' + data.error + ')';
+                    } else {
+                        aiMsg.innerText = 'Error: ' + data.error;
+                    }
+                } else if (data.response) {
+                    aiMsg.innerText = data.response;
+                } else {
+                    aiMsg.innerText = 'Received an empty or unexpected response from the AI.';
+                    console.error('Unexpected response:', data);
+                }
+            } catch (error) {
+                aiMsg.innerText = 'Error connecting to Gemini.';
+            } finally {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        }
+    </script>
+</body>
+</html>
